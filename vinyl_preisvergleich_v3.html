@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VinylFind — Schallplatten Preisvergleich</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --cream:#f5f0e8;--ink:#1a1714;--ink2:#3d3830;--ink3:#7a7168;
+  --groove:#c8a96e;--groove-dim:rgba(200,169,110,0.15);--groove-dim2:rgba(200,169,110,0.07);
+  --green:#2d6a4f;--green-dim:rgba(45,106,79,0.1);
+  --surface:#fff;--surface2:#f9f5ee;--border:rgba(26,23,20,0.1);--border2:rgba(26,23,20,0.055);
+  --shadow:0 2px 16px rgba(26,23,20,0.07);--shadow-lg:0 8px 36px rgba(26,23,20,0.13);
+  --mono:'JetBrains Mono',monospace;--display:'Playfair Display',serif;--r:4px;
+  --c-discogs:#1a1714;--c-amazon:#e07b00;--c-jpc:#c0001a;--c-imusic:#1a9e4a;
+}
+body{font-family:var(--mono);background:var(--cream);color:var(--ink);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:repeating-radial-gradient(circle at 60% 10%,transparent 0,transparent 80px,rgba(26,23,20,.009) 80px,rgba(26,23,20,.009) 81px),
+             repeating-radial-gradient(circle at 20% 80%,transparent 0,transparent 100px,rgba(26,23,20,.006) 100px,rgba(26,23,20,.006) 101px)}
+
+/* ── HEADER ── */
+header{position:sticky;top:0;z-index:200;background:rgba(245,240,232,.96);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--border)}
+.h-inner{max-width:1160px;margin:0 auto;padding:0 28px;display:flex;align-items:center;gap:20px;height:62px}
+.logo{font-family:var(--display);font-size:21px;font-weight:900;letter-spacing:-.5px;display:flex;align-items:center;gap:9px;flex-shrink:0;color:var(--ink)}
+.lv{width:26px;height:26px;border-radius:50%;background:var(--ink);position:relative;flex-shrink:0;animation:vspin 9s linear infinite}
+.lv::after{content:'';position:absolute;inset:8px;border-radius:50%;background:var(--cream)}
+.lv::before{content:'';position:absolute;inset:3px;border-radius:50%;border:1px solid rgba(255,255,255,.08)}
+@keyframes vspin{to{transform:rotate(360deg)}}
+.search-wrap{flex:1;display:flex;gap:0;min-width:0}
+.sf{flex:1;display:flex;border:1.5px solid var(--border);border-radius:var(--r);background:var(--surface);transition:border-color .2s,box-shadow .2s;overflow:hidden;min-width:0}
+.sf:focus-within{border-color:var(--groove);box-shadow:0 0 0 3px var(--groove-dim)}
+.si{flex:1;padding:9px 13px;font-family:var(--mono);font-size:13px;background:transparent;border:none;outline:none;color:var(--ink);min-width:0}
+.si::placeholder{color:var(--ink3)}
+.sdiv{width:1px;background:var(--border);margin:7px 0;flex-shrink:0}
+.sbtn{padding:9px 20px;background:var(--ink);color:var(--cream);border:none;font-family:var(--mono);font-size:12px;font-weight:500;cursor:pointer;transition:background .15s;white-space:nowrap;flex-shrink:0}
+.sbtn:hover{background:var(--ink2)}
+.sbtn:disabled{background:var(--ink3);cursor:default}
+
+/* ── TOKEN BANNER ── */
+.tbanner{background:var(--groove-dim2);border-bottom:1px solid rgba(200,169,110,.18);padding:8px 28px}
+.t-inner{max-width:1160px;margin:0 auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.t-label{font-size:11px;color:var(--ink3);flex:1}
+.t-label strong{color:var(--ink2)}
+.t-input{padding:6px 10px;font-family:var(--mono);font-size:11px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);color:var(--ink);outline:none;width:210px;transition:border-color .15s}
+.t-input:focus{border-color:var(--groove)}
+.t-input::placeholder{color:var(--ink3)}
+.tbtn{padding:6px 12px;font-family:var(--mono);font-size:11px;border-radius:var(--r);cursor:pointer;font-weight:500;border:none;background:var(--groove);color:var(--ink);transition:opacity .15s}
+.tbtn:hover{opacity:.82}
+.tbtn-o{background:transparent;border:1px solid var(--border);color:var(--ink3)}
+.tbtn-o:hover{opacity:1;border-color:var(--ink3);color:var(--ink2)}
+.demo-lbl{font-size:9px;padding:2px 7px;background:var(--groove-dim);border:1px solid rgba(200,169,110,.3);border-radius:20px;color:#7a5c10;letter-spacing:.5px;display:none}
+
+/* ── MAIN ── */
+main{max-width:1160px;margin:0 auto;padding:36px 28px 80px;position:relative;z-index:1}
+
+/* ── HERO ── */
+.hero{text-align:center;padding:52px 0 68px}
+.hero-title{font-family:var(--display);font-size:clamp(32px,5vw,60px);font-weight:900;line-height:1.06;letter-spacing:-1px;margin-bottom:12px}
+.hero-title em{font-style:italic;color:var(--groove)}
+.hero-sub{font-size:13px;color:var(--ink3);line-height:1.75;max-width:360px;margin:0 auto 24px}
+.hero-stores{display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:32px;flex-wrap:wrap}
+.store-chip{display:flex;align-items:center;gap:7px;padding:6px 13px;background:var(--surface);border:1px solid var(--border);border-radius:20px;font-size:11px;font-weight:500;color:var(--ink2)}
+.chip-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.examples{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.ex{padding:6px 14px;background:var(--surface);border:1px solid var(--border);border-radius:20px;font-size:12px;color:var(--ink2);cursor:pointer;transition:all .15s}
+.ex:hover{border-color:var(--groove);background:var(--groove-dim);color:var(--ink)}
+
+/* ── RESULT HEADER ── */
+.rh{display:none;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:24px;padding-bottom:14px;border-bottom:1px solid var(--border2)}
+.rh.on{display:flex}
+.rh-title{font-family:var(--display);font-size:24px;font-weight:900;line-height:1.1}
+.rh-title span{font-style:italic;color:var(--groove)}
+.rh-meta{font-size:11px;color:var(--ink3);display:flex;align-items:center;gap:7px;margin-top:4px}
+.rh-dot{width:5px;height:5px;border-radius:50%;background:var(--groove)}
+.sort-row{display:flex;gap:5px;align-items:center}
+.slbl{font-size:10px;color:var(--ink3);letter-spacing:.5px;margin-right:2px}
+.srt{padding:5px 10px;font-family:var(--mono);font-size:10px;border:1px solid var(--border);background:var(--surface);border-radius:var(--r);color:var(--ink3);cursor:pointer;transition:all .1s}
+.srt.on,.srt:hover{border-color:var(--ink2);color:var(--ink);background:var(--surface2)}
+
+/* ── RELEASE BLOCK ── */
+.rb{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow);margin-bottom:18px;overflow:hidden;animation:fin .32s ease both}
+@keyframes fin{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+.rb-top{display:grid;grid-template-columns:136px 1fr}
+.rb-cover{width:136px;height:136px;background:var(--surface2);position:relative;overflow:hidden;flex-shrink:0}
+.rb-cover img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s}
+.rb:hover .rb-cover img{transform:scale(1.04)}
+.cover-ph{width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:linear-gradient(140deg,#ece7dc,#d8d2c6)}
+.vph{width:56px;height:56px;border-radius:50%;background:var(--ink);position:relative;opacity:.22}
+.vph::after{content:'';position:absolute;inset:17px;border-radius:50%;background:var(--surface2)}
+.fmt-b{position:absolute;bottom:6px;left:6px;background:rgba(26,23,20,.72);color:#fff;font-size:9px;padding:2px 6px;border-radius:2px;letter-spacing:.8px;backdrop-filter:blur(4px)}
+.rb-info{padding:15px 20px;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.ri-artist{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--groove);font-weight:500;margin-bottom:2px}
+.ri-title{font-family:var(--display);font-size:18px;font-weight:700;line-height:1.2;margin-bottom:5px}
+.ri-meta{font-size:10px;color:var(--ink3);display:flex;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.ri-stats{font-size:10px;color:var(--ink3)}
+.ri-stats strong{color:var(--ink2)}
+
+/* ── PRICE TABLE ── */
+.pt{border-top:1px solid var(--border2)}
+.pt-head{display:grid;grid-template-columns:180px 1fr 120px 120px 110px;padding:7px 20px;background:var(--surface2);border-bottom:1px solid var(--border2)}
+.th{font-size:9px;letter-spacing:.8px;text-transform:uppercase;color:var(--ink3);font-weight:500}
+.pr{display:grid;grid-template-columns:180px 1fr 120px 120px 110px;padding:11px 20px;border-bottom:1px solid var(--border2);align-items:center;transition:background .1s;gap:0}
+.pr:last-child{border-bottom:none}
+.pr:hover{background:var(--surface2)}
+
+/* store cell */
+.sc{display:flex;align-items:center;gap:8px}
+.sc-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.sc-name{font-size:12px;font-weight:500;color:var(--ink2)}
+.sc-sub{font-size:9px;color:var(--ink3);margin-top:1px}
+.badge{font-size:8px;padding:1px 5px;border-radius:2px;letter-spacing:.3px;margin-left:4px;vertical-align:middle}
+.b-live{background:rgba(45,106,79,.1);color:#1e6e3a}
+.b-link{background:rgba(200,169,110,.15);color:#7a5c10}
+
+/* price cell */
+.pc-val{font-family:var(--display);font-size:16px;font-weight:700;color:var(--ink)}
+.pc-val.best{color:#1e6e3a}
+.pc-val.na{font-family:var(--mono);font-size:12px;color:var(--ink3);font-weight:400}
+.pc-from{font-size:9px;color:var(--ink3);margin-top:1px}
+
+/* condition cell */
+.cc{display:flex;flex-direction:column;gap:2px}
+.cb{display:inline-block;padding:2px 6px;border-radius:2px;font-size:9px;font-weight:500;letter-spacing:.2px;align-self:flex-start}
+.cb-nm{background:rgba(45,106,79,.12);color:#1e6e3a}
+.cb-vg{background:rgba(52,152,219,.12);color:#1a5f8a}
+.cb-g{background:rgba(241,196,15,.12);color:#7d6608}
+.cb-new{background:rgba(45,106,79,.1);color:#1e6e3a}
+.cc-sub{font-size:9px;color:var(--ink3)}
+
+/* ship cell */
+.shc{font-size:11px;color:var(--ink3)}
+
+/* buy btn */
+.buy{display:inline-flex;align-items:center;gap:4px;padding:6px 13px;border-radius:var(--r);font-family:var(--mono);font-size:11px;font-weight:500;text-decoration:none;transition:all .15s;white-space:nowrap;border:none;cursor:pointer}
+.buy:hover{opacity:.82;transform:translateY(-1px)}
+.buy-d{background:var(--ink);color:#fff}
+.buy-a{background:#e07b00;color:#fff}
+.buy-j{background:#c0001a;color:#fff}
+.buy-i{background:#1a9e4a;color:#fff}
+.buy-na{background:var(--surface2);color:var(--ink3);border:1px solid var(--border);pointer-events:none;transform:none!important}
+
+/* more toggle */
+.more-wrap{display:none}
+.more-wrap.open{display:block}
+.tog{width:100%;padding:9px 20px;background:var(--surface2);border:none;border-top:1px solid var(--border2);font-family:var(--mono);font-size:11px;color:var(--ink3);cursor:pointer;text-align:left;display:flex;align-items:center;gap:6px;transition:background .1s}
+.tog:hover{background:#ede8de;color:var(--ink2)}
+.tog-arr{transition:transform .2s}
+.tog.open .tog-arr{transform:rotate(180deg)}
+
+/* ── STATES ── */
+.loading{display:none;flex-direction:column;align-items:center;justify-content:center;padding:80px 0;gap:18px}
+.loading.on{display:flex}
+.spin{width:56px;height:56px;border-radius:50%;background:var(--ink);position:relative;animation:vspin 1.1s linear infinite}
+.spin::after{content:'';position:absolute;inset:17px;border-radius:50%;background:var(--cream)}
+.ltxt{font-size:12px;color:var(--ink3);letter-spacing:.5px}
+.msgbox{display:none;flex-direction:column;align-items:center;padding:80px 0;gap:12px;text-align:center}
+.msgbox.on{display:flex}
+.mi{font-size:38px;opacity:.14}
+.mt{font-family:var(--display);font-size:21px;font-weight:700;color:var(--ink2)}
+.ms{font-size:12px;color:var(--ink3);max-width:320px;line-height:1.75}
+
+/* ── FOOTER ── */
+.foot{margin-top:52px;padding-top:22px;border-top:1px solid var(--border2);display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:28px}
+.ft{font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--groove);margin-bottom:10px;font-weight:500}
+.ftxt{font-size:11px;color:var(--ink3);line-height:1.8}
+.ftxt a{color:var(--ink2)}
+.fsteps{display:flex;flex-direction:column;gap:7px}
+.fstep{display:flex;gap:9px;font-size:11px;color:var(--ink3);line-height:1.5;align-items:flex-start}
+.fn{width:17px;height:17px;border-radius:50%;background:var(--groove-dim);border:1px solid rgba(200,169,110,.3);color:#7a5c10;font-size:9px;font-weight:500;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.fsgrid{display:flex;flex-direction:column;gap:7px}
+.fsrow{display:flex;align-items:center;justify-content:space-between;font-size:11px}
+.fsname{color:var(--ink2);font-weight:500}
+.fstag{font-size:9px;padding:2px 7px;border-radius:2px}
+.ft-live{background:rgba(45,106,79,.1);color:#1e6e3a}
+.ft-link{background:rgba(200,169,110,.15);color:#7a5c10}
+.ft-soon{background:rgba(26,23,20,.06);color:var(--ink3)}
+
+@media(max-width:680px){
+  .h-inner,.tbanner,.main{padding-left:16px;padding-right:16px}
+  main{padding-top:24px}
+  .hero{padding:36px 0 52px}
+  .rb-top{grid-template-columns:96px 1fr}
+  .rb-cover{width:96px;height:96px}
+  .pt-head{display:none}
+  .pr{grid-template-columns:1fr auto;gap:8px}
+  .pr .shc,.pr .cc{display:none}
+  .hero-stores{gap:8px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="h-inner">
+    <div class="logo"><div class="lv"></div>VinylFind</div>
+    <div class="search-wrap">
+      <div class="sf">
+        <input class="si" type="text" id="s-artist" placeholder="Künstler..." onkeydown="hk(event)" autocomplete="off">
+        <div class="sdiv"></div>
+        <input class="si" type="text" id="s-title" placeholder="Album / Titel..." onkeydown="hk(event)" autocomplete="off">
+      </div>
+      <button class="sbtn" id="sbtn" onclick="doSearch()">Suchen →</button>
+    </div>
+  </div>
+</header>
+
+<div class="tbanner" id="tbanner">
+  <div class="t-inner">
+    <div class="t-label"><strong>Discogs Token</strong> — für Live-Preise vom Marktplatz.
+      <span class="demo-lbl" id="demo-lbl">DEMO</span>
+    </div>
+    <input class="t-input" type="password" id="t-input" placeholder="Personal Access Token...">
+    <button class="tbtn" onclick="saveToken()">Speichern</button>
+    <button class="tbtn tbtn-o" onclick="useDemo()">Demo-Modus</button>
+  </div>
+</div>
+
+<main>
+
+  <!-- HERO -->
+  <div class="hero" id="hero">
+    <div class="hero-title">Alle Shops.<br><em>Ein Blick.</em></div>
+    <div class="hero-sub">Discogs, Amazon, JPC und iMusic — Preise und Angebote nebeneinander.</div>
+    <div class="hero-stores">
+      <div class="store-chip"><div class="chip-dot" style="background:var(--c-discogs)"></div>Discogs</div>
+      <div class="store-chip"><div class="chip-dot" style="background:var(--c-amazon)"></div>Amazon</div>
+      <div class="store-chip"><div class="chip-dot" style="background:var(--c-jpc)"></div>JPC.de</div>
+      <div class="store-chip"><div class="chip-dot" style="background:var(--c-imusic)"></div>iMusic</div>
+    </div>
+    <div class="examples">
+      <span class="ex" onclick="fill('Pink Floyd','The Dark Side of the Moon')">Pink Floyd — Dark Side</span>
+      <span class="ex" onclick="fill('Miles Davis','Kind of Blue')">Miles Davis — Kind of Blue</span>
+      <span class="ex" onclick="fill('Radiohead','OK Computer')">Radiohead — OK Computer</span>
+      <span class="ex" onclick="fill('The Beatles','Abbey Road')">The Beatles — Abbey Road</span>
+    </div>
+  </div>
+
+  <!-- RESULT HEADER -->
+  <div class="rh" id="rh">
+    <div>
+      <div class="rh-title" id="rh-title">Ergebnisse</div>
+      <div class="rh-meta"><span class="rh-dot"></span><span id="rh-meta"></span></div>
+    </div>
+    <div class="sort-row">
+      <span class="slbl">Sortieren</span>
+      <button class="srt on" id="srt-p" onclick="sortBy('price')">Preis ↑</button>
+      <button class="srt" id="srt-y" onclick="sortBy('year')">Jahr</button>
+    </div>
+  </div>
+
+  <!-- LOADING / ERRORS -->
+  <div class="loading" id="loading"><div class="spin"></div><div class="ltxt">Suche in allen Shops...</div></div>
+  <div class="msgbox" id="err-box"><div class="mi">⊘</div><div class="mt">Fehler</div><div class="ms" id="err-txt"></div></div>
+  <div class="msgbox" id="empty-box"><div class="mi">◎</div><div class="mt">Keine Ergebnisse</div><div class="ms">Keine Vinyl-Releases gefunden. Anderen Künstler oder Titel versuchen.</div></div>
+
+  <!-- RESULTS -->
+  <div id="results"></div>
+
+  <!-- FOOTER -->
+  <div class="foot">
+    <div>
+      <div class="ft">Shop-Status</div>
+      <div class="fsgrid">
+        <div class="fsrow"><span class="fsname">Discogs</span><span class="fstag ft-live">Live-Preise</span></div>
+        <div class="fsrow"><span class="fsname">Amazon.de</span><span class="fstag ft-link">Direktlink</span></div>
+        <div class="fsrow"><span class="fsname">JPC.de</span><span class="fstag ft-link">Direktlink</span></div>
+        <div class="fsrow"><span class="fsname">iMusic</span><span class="fstag ft-link">Direktlink</span></div>
+        <div class="fsrow"><span class="fsname">eBay</span><span class="fstag ft-soon">Geplant</span></div>
+      </div>
+    </div>
+    <div>
+      <div class="ft">Discogs Token</div>
+      <div class="fsteps">
+        <div class="fstep"><div class="fn">1</div>Konto auf <a href="https://discogs.com" target="_blank">discogs.com</a> erstellen</div>
+        <div class="fstep"><div class="fn">2</div>Settings → Developers öffnen</div>
+        <div class="fstep"><div class="fn">3</div>„Generate new token" klicken</div>
+        <div class="fstep"><div class="fn">4</div>Token oben einfügen + Speichern</div>
+      </div>
+    </div>
+    <div>
+      <div class="ft">Über VinylFind</div>
+      <div class="ftxt">Persönliche Preisübersicht für Schallplatten. Discogs-Preise live via API — Amazon, JPC und iMusic als Direktlinks zur Suche.</div>
+    </div>
+  </div>
+</main>
+
+<script>
+// ── STATE ─────────────────────────────────────────────────────────────────────
+let token = localStorage.getItem('vf_token') || '';
+let demo  = false;
+let data  = [];
+let curSort = 'price';
+
+// CORS proxy — funktioniert auf GitHub Pages und allen gehosteten Seiten
+const PROXY = 'https://corsproxy.io/?';
+
+if (token) {
+  document.getElementById('t-input').value = '••••••••••••';
+  document.getElementById('tbanner').style.display = 'none';
+}
+
+// ── TOKEN ─────────────────────────────────────────────────────────────────────
+function saveToken() {
+  const v = document.getElementById('t-input').value.trim();
+  if (!v || v.startsWith('•')) return;
+  token = v; demo = false;
+  localStorage.setItem('vf_token', v);
+  flash(document.getElementById('tbanner'), 'rgba(45,106,79,.08)');
+}
+
+function useDemo() {
+  demo = true; token = '';
+  document.getElementById('demo-lbl').style.display = 'inline-block';
+  fill('Pink Floyd', 'The Dark Side of the Moon');
+  doSearch();
+}
+
+function flash(el, bg) {
+  const orig = el.style.background;
+  el.style.background = bg;
+  setTimeout(() => el.style.background = orig, 1200);
+}
+
+// ── SEARCH ────────────────────────────────────────────────────────────────────
+function hk(e) { if (e.key === 'Enter') doSearch(); }
+function fill(a, t) {
+  document.getElementById('s-artist').value = a;
+  document.getElementById('s-title').value  = t;
+}
+
+async function doSearch() {
+  const artist = document.getElementById('s-artist').value.trim();
+  const title  = document.getElementById('s-title').value.trim();
+  if (!artist && !title) return;
+  if (demo) { runDemo(artist, title); return; }
+  if (!token) { showErr('Kein Discogs Token gesetzt.\nBitte oben eintragen oder Demo-Modus verwenden.'); return; }
+
+  document.getElementById('hero').style.display = 'none';
+  clearAll(); setLoad(true);
+
+  try {
+    const q = encodeURIComponent([artist, title].filter(Boolean).join(' '));
+    const searchUrl = `https://api.discogs.com/database/search?q=${q}&type=release&format=vinyl&per_page=8&page=1`;
+
+    const res = await fetch(PROXY + encodeURIComponent(searchUrl), {
+      headers: { 'x-requested-with': 'VinylFind' }
+    });
+
+    if (!res.ok) throw new Error(`Fehler ${res.status} — bitte Token prüfen.`);
+    const json = await res.json();
+    const releases = (json.results || []).slice(0, 8);
+    if (!releases.length) { setLoad(false); showEmpty(); return; }
+
+    data = await Promise.all(releases.map(r => loadListings(r, artist, title)));
+    setLoad(false);
+    render();
+
+  } catch (e) {
+    setLoad(false);
+    showErr(e.message || 'Netzwerkfehler. Bitte Token prüfen und erneut versuchen.');
+  }
+}
+
+async function loadListings(r, artist, title) {
+  try {
+    const url = `https://api.discogs.com/marketplace/search?release_id=${r.id}&sort=price&sort_order=asc&per_page=6`;
+    const res = await fetch(PROXY + encodeURIComponent(url), {
+      headers: { 'x-requested-with': 'VinylFind' }
+    });
+    const json = res.ok ? await res.json() : { listings: [] };
+    return { ...r, listings: json.listings || [], _artist: artist, _title: title };
+  } catch {
+    return { ...r, listings: [], _artist: artist, _title: title };
+  }
+}
+
+// ── DEMO ──────────────────────────────────────────────────────────────────────
+function runDemo(artist, title) {
+  document.getElementById('hero').style.display = 'none';
+  clearAll(); setLoad(true);
+  setTimeout(() => {
+    data = buildDemo(artist, title);
+    setLoad(false);
+    render();
+  }, 750);
+}
+
+function buildDemo(artist, title) {
+  return [
+    { id:'d1', title, artist, year:'1973', country:'UK', format:'LP, Album',
+      label:['Harvest'], catno:'SHVL 804',
+      cover_image:'https://i.discogs.com/6GqJBOjDQh_eASRbXcmVsDWsTjk9e6kzFnGRQgVBMuU=/fit-in/600x600/filters:strip_icc():format(jpeg):mode_rgb():quality(96)/discogs-images/R-374182-1666182091-2311.jpeg.jpg',
+      uri:'/Pink-Floyd-The-Dark-Side-Of-The-Moon/release/374182',
+      community:{have:78432,want:12843}, _artist:artist, _title:title,
+      listings:[
+        {id:'l1',seller:{username:'VinylVault_Berlin'},price:{value:26.50,currency:'EUR'},condition:'Very Good Plus (VG+)',sleeve_condition:'Very Good Plus (VG+)',ships_from:'Germany',uri:'/sell/item/1001'},
+        {id:'l2',seller:{username:'ClassicWax_HH'},price:{value:32.00,currency:'EUR'},condition:'Near Mint (NM or M-)',sleeve_condition:'Near Mint (NM or M-)',ships_from:'Germany',uri:'/sell/item/1002'},
+        {id:'l3',seller:{username:'RecordRoom_NL'},price:{value:21.00,currency:'EUR'},condition:'Very Good (VG)',sleeve_condition:'Good Plus (G+)',ships_from:'Netherlands',uri:'/sell/item/1003'},
+        {id:'l4',seller:{username:'WaxPoetic_UK'},price:{value:18.00,currency:'EUR'},condition:'Good Plus (G+)',sleeve_condition:'Good (G)',ships_from:'United Kingdom',uri:'/sell/item/1004'},
+      ]},
+    { id:'d2', title:`${title} (2016 Remaster)`, artist, year:'2016', country:'Europe', format:'LP, Album, RE',
+      label:['PLG UK'], catno:'0190295996956',
+      cover_image:'https://i.discogs.com/VhK6wicn5-0xFsVoEWbOSmR-X5cJVMVpjf7O_-yE7gM=/fit-in/600x600/filters:strip_icc():format(jpeg):mode_rgb():quality(96)/discogs-images/R-9219985-1478869662-8094.jpeg.jpg',
+      uri:'/Pink-Floyd-The-Dark-Side-Of-The-Moon/release/9219985',
+      community:{have:12041,want:3221}, _artist:artist, _title:title,
+      listings:[
+        {id:'l5',seller:{username:'NeueSchallplatte'},price:{value:29.99,currency:'EUR'},condition:'Mint (M)',sleeve_condition:'Mint (M)',ships_from:'Germany',uri:'/sell/item/1005'},
+        {id:'l6',seller:{username:'VinylWorld_MUC'},price:{value:36.00,currency:'EUR'},condition:'Near Mint (NM or M-)',sleeve_condition:'Near Mint (NM or M-)',ships_from:'Germany',uri:'/sell/item/1006'},
+      ]},
+  ];
+}
+
+// ── RENDER ────────────────────────────────────────────────────────────────────
+function render() {
+  const sorted = [...data].sort((a, b) =>
+    curSort === 'price'
+      ? lowPrice(a) - lowPrice(b)
+      : (parseInt(b.year)||0) - (parseInt(a.year)||0)
+  );
+
+  const first = sorted[0];
+  const artist = first?._artist || '';
+  const title  = first?._title  || '';
+  document.getElementById('rh-title').innerHTML =
+    `Ergebnisse für <span>${esc(artist)}${title ? ' — '+esc(title) : ''}</span>`;
+  document.getElementById('rh-meta').textContent =
+    `${sorted.length} Release${sorted.length!==1?'s':''} · ${demo?'Demo':'Discogs Live'}`;
+  document.getElementById('rh').classList.add('on');
+  document.getElementById('results').innerHTML = sorted.map((r,i) => buildBlock(r,i)).join('');
+}
+
+function lowPrice(r) {
+  if (!r.listings?.length) return Infinity;
+  return Math.min(...r.listings.map(l => l.price?.value || Infinity));
+}
+
+function buildBlock(r, idx) {
+  const delay = idx * 65;
+  const rawArtist = r.artists_sort || r.artist || (r.title||'').split(' - ')[0] || '—';
+  const rawTitle  = (r.title||'').includes(' - ')
+    ? r.title.split(' - ').slice(1).join(' - ')
+    : r.title || '—';
+  const hasCover = r.cover_image && r.cover_image.length > 8 && !r.cover_image.includes('spacer');
+
+  const q  = encodeURIComponent(`${r._artist||rawArtist} ${r._title||rawTitle}`.trim());
+  const amazonUrl = `https://www.amazon.de/s?k=${q}+vinyl&i=music`;
+  const jpcUrl    = `https://www.jpc.de/jpcng/pop/search?fastsearch=${q}&rubric=pop`;
+  const imusicUrl = `https://www.imusic.dk/search?query=${q}`;
+
+  const listings = r.listings || [];
+  const best = lowPrice(r);
+
+  // Discogs rows
+  let dRows = '';
+  if (listings.length) {
+    dRows = listings.slice(0, 3).map((l,li) => {
+      const price  = l.price?.value;
+      const isBest = price === best;
+      const pStr   = price ? `${price.toFixed(2)} €` : '—';
+      const link   = l.uri ? `https://www.discogs.com${l.uri}` : `https://www.discogs.com/sell/release/${r.id}`;
+      const cond   = l.condition || '';
+      return `<div class="pr" style="animation-delay:${(idx*65)+(li*35)}ms">
+        <div class="sc">
+          <div class="sc-dot" style="background:var(--c-discogs)"></div>
+          <div>
+            <div class="sc-name">Discogs <span class="badge b-live">LIVE</span></div>
+            <div class="sc-sub">${esc(l.seller?.username||'—')} · ${esc(l.ships_from||'?')}</div>
+          </div>
+        </div>
+        <div>
+          <div class="pc-val${isBest?' best':''}">${pStr}</div>
+          <div class="pc-from">${isBest?'↓ günstigstes Angebot':'Marktplatz'}</div>
+        </div>
+        <div class="cc">
+          <span class="cb ${ccls(cond)}">${scond(cond)}</span>
+          <div class="cc-sub">${esc(l.sleeve_condition?'Cover: '+scond(l.sleeve_condition):'')}</div>
+        </div>
+        <div class="shc">${esc(l.ships_from||'—')}</div>
+        <div><a class="buy buy-d" href="${link}" target="_blank">Kaufen ↗</a></div>
+      </div>`;
+    }).join('');
+
+    if (listings.length > 3) {
+      const moreRows = listings.slice(3).map(l => {
+        const price  = l.price?.value;
+        const isBest = price === best;
+        const pStr   = price ? `${price.toFixed(2)} €` : '—';
+        const link   = l.uri ? `https://www.discogs.com${l.uri}` : `https://www.discogs.com/sell/release/${r.id}`;
+        const cond   = l.condition || '';
+        return `<div class="pr">
+          <div class="sc">
+            <div class="sc-dot" style="background:var(--c-discogs)"></div>
+            <div>
+              <div class="sc-name">Discogs <span class="badge b-live">LIVE</span></div>
+              <div class="sc-sub">${esc(l.seller?.username||'—')} · ${esc(l.ships_from||'?')}</div>
+            </div>
+          </div>
+          <div>
+            <div class="pc-val${isBest?' best':''}">${pStr}</div>
+            <div class="pc-from">Marktplatz</div>
+          </div>
+          <div class="cc">
+            <span class="cb ${ccls(cond)}">${scond(cond)}</span>
+            <div class="cc-sub">${esc(l.sleeve_condition?'Cover: '+scond(l.sleeve_condition):'')}</div>
+          </div>
+          <div class="shc">${esc(l.ships_from||'—')}</div>
+          <div><a class="buy buy-d" href="${link}" target="_blank">Kaufen ↗</a></div>
+        </div>`;
+      }).join('');
+      dRows += `<div class="more-wrap" id="more-${r.id}">${moreRows}</div>
+        <button class="tog" id="tog-${r.id}" onclick="toggleMore('${r.id}')">
+          <span class="tog-arr">▾</span>${listings.length-3} weitere Discogs-Angebote
+        </button>`;
+    }
+  } else {
+    dRows = `<div class="pr">
+      <div class="sc"><div class="sc-dot" style="background:var(--c-discogs)"></div>
+        <div><div class="sc-name">Discogs</div><div class="sc-sub">Marktplatz</div></div>
+      </div>
+      <div><div class="pc-val na">Keine Angebote</div></div>
+      <div>—</div><div>—</div>
+      <div><a class="buy buy-d" href="https://www.discogs.com/sell/release/${r.id}" target="_blank">Suchen ↗</a></div>
+    </div>`;
+  }
+
+  // External shop rows
+  const shops = [
+    {key:'amazon',label:'Amazon.de',  sub:'Neuware · Prime',       cls:'buy-a', url:amazonUrl,  cc:'cb-new', ctxt:'Neu'},
+    {key:'jpc',   label:'JPC.de',     sub:'Neuware · DE-Spezialist',cls:'buy-j', url:jpcUrl,     cc:'cb-new', ctxt:'Neu'},
+    {key:'imusic', label:'iMusic',    sub:'Neuware · EU-Versand',   cls:'buy-i', url:imusicUrl,  cc:'cb-new', ctxt:'Neu'},
+  ];
+  const extRows = shops.map(s => `<div class="pr">
+    <div class="sc">
+      <div class="sc-dot" style="background:var(--c-${s.key})"></div>
+      <div>
+        <div class="sc-name">${s.label} <span class="badge b-link">LINK</span></div>
+        <div class="sc-sub">${s.sub}</div>
+      </div>
+    </div>
+    <div>
+      <div class="pc-val na">Preis im Shop</div>
+      <div class="pc-from">Direktlink zur Suche</div>
+    </div>
+    <div class="cc"><span class="cb ${s.cc}">${s.ctxt}</span></div>
+    <div class="shc">Neuware</div>
+    <div><a class="buy ${s.cls}" href="${s.url}" target="_blank">Im Shop ↗</a></div>
+  </div>`).join('');
+
+  const stats = [
+    r.community?.have ? `${r.community.have.toLocaleString('de-DE')} haben` : '',
+    r.community?.want ? `${r.community.want.toLocaleString('de-DE')} wollen` : ''
+  ].filter(Boolean).join(' · ');
+
+  return `<div class="rb" style="animation-delay:${delay}ms">
+    <div class="rb-top">
+      <div class="rb-cover">
+        ${hasCover
+          ? `<img src="${r.cover_image}" alt="${esc(rawTitle)}" loading="lazy" onerror="this.parentElement.innerHTML='<div class=cover-ph><div class=vph></div></div>'">`
+          : `<div class="cover-ph"><div class="vph"></div></div>`}
+        ${r.format ? `<div class="fmt-b">${esc(r.format.split(',')[0])}</div>` : ''}
+      </div>
+      <div class="rb-info">
+        <div class="ri-artist">${esc(rawArtist)}</div>
+        <div class="ri-title">${esc(rawTitle)}</div>
+        <div class="ri-meta">
+          ${r.year    ? `<span>${r.year}</span>` : ''}
+          ${r.country ? `<span>${esc(r.country)}</span>` : ''}
+          ${r.label   ? `<span>${esc(Array.isArray(r.label)?r.label[0]:r.label)}</span>` : ''}
+          ${r.catno   ? `<span>${esc(r.catno)}</span>` : ''}
+        </div>
+        ${stats ? `<div class="ri-stats">${stats}</div>` : ''}
+      </div>
+    </div>
+    <div class="pt">
+      <div class="pt-head">
+        <div class="th">Shop</div><div class="th">Preis</div>
+        <div class="th">Zustand</div><div class="th">Versand aus</div><div class="th"></div>
+      </div>
+      ${dRows}${extRows}
+    </div>
+  </div>`;
+}
+
+// ── HELPERS ───────────────────────────────────────────────────────────────────
+function toggleMore(id) {
+  const m = document.getElementById('more-'+id);
+  const b = document.getElementById('tog-'+id);
+  const o = m.classList.toggle('open');
+  b.classList.toggle('open', o);
+}
+function sortBy(by) {
+  curSort = by;
+  document.getElementById('srt-p').classList.toggle('on', by==='price');
+  document.getElementById('srt-y').classList.toggle('on', by==='year');
+  if (data.length) render();
+}
+function ccls(c) {
+  if (!c) return '';
+  const l = c.toLowerCase();
+  if (l.includes('mint')||l.includes('nm')||l.includes('m-')) return 'cb-nm';
+  if (l.includes('very good')||l.includes('vg')) return 'cb-vg';
+  return 'cb-g';
+}
+function scond(c) {
+  if (!c) return '?';
+  if (c.includes('Mint (M)')&&!c.includes('Near')) return 'M';
+  if (c.includes('Near Mint')) return 'NM';
+  if (c.includes('Very Good Plus')) return 'VG+';
+  if (c.includes('Very Good')) return 'VG';
+  if (c.includes('Good Plus')) return 'G+';
+  if (c.includes('Good')) return 'G';
+  return c.slice(0,4);
+}
+function setLoad(v) {
+  document.getElementById('loading').classList.toggle('on', v);
+  document.getElementById('sbtn').disabled = v;
+}
+function clearAll() {
+  document.getElementById('results').innerHTML = '';
+  document.getElementById('rh').classList.remove('on');
+  document.getElementById('err-box').classList.remove('on');
+  document.getElementById('empty-box').classList.remove('on');
+}
+function showErr(msg) { document.getElementById('err-txt').textContent = msg; document.getElementById('err-box').classList.add('on'); }
+function showEmpty()  { document.getElementById('empty-box').classList.add('on'); }
+function esc(s='') { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+</script>
+</body>
+</html>
